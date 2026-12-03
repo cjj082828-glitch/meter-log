@@ -43,9 +43,13 @@ td.it{padding:4px 8px}td.it small{display:block;color:var(--muted);font-size:12p
 td.u{color:var(--muted);font-size:13px;text-align:center;padding:0 6px}
 td.v,td.c{text-align:right;font-family:Consolas,"Malgun Gothic",monospace;font-size:15.5px;padding:0 8px;min-width:92px}
 td.c,td.auto{background:var(--auto);color:#3F4852}
-td.cell input{width:100%;height:35px;border:0;padding:0 8px;text-align:right;font-family:Consolas,"Malgun Gothic",monospace;font-size:15.5px;background:transparent;outline:none}
+td.cell input{width:100%;height:35px;border:0;padding:0 8px 0 48px;text-align:right;font-family:Consolas,"Malgun Gothic",monospace;font-size:15.5px;background:transparent;outline:none}
 td.cell:focus-within{outline:2px solid var(--blue);outline-offset:-2px}
 td.red{background:var(--red)}td.yel{background:var(--yel)}
+td.cell{position:relative;min-width:128px}
+td.cell .hb{position:absolute;left:3px;top:50%;transform:translateY(-50%);display:flex;gap:2px}
+td.cell .hb button{width:20px;height:24px;padding:0;border:1px solid transparent;border-radius:4px;background:transparent;font:15px/1 "Malgun Gothic",sans-serif;color:var(--blue);cursor:pointer}
+td.cell .hb button:hover:not(:disabled){background:var(--head);border-color:var(--line)}td.cell .hb button:disabled{color:#C3C8CF;cursor:default}
 td.x{text-align:center;padding:0 6px}td.x input{width:18px;height:18px}
 td.xo{color:var(--muted);font-family:inherit;font-size:13px;text-align:center}
 tr.sum td{font-weight:bold}
@@ -72,11 +76,11 @@ tr.sum td{font-weight:bold}
     <span id="saved"></span><span class="sp"></span>
     <button class="btn pri" id="xlsx" type="button">엑셀 <span class="pc">받기 </span>(이달)</button><button class="btn" id="xlsxY" type="button">엑셀 <span class="pc">받기 </span>(올해)</button>
   </div>
-  <div class="leg"><span><i style="background:var(--red)"></i>앞 시각·전날보다 작은 지침 (확인 필요)</span><span><i style="background:var(--yel)"></i>지난 시각인데 빈칸</span><span><i style="background:var(--auto)"></i>자동 계산 (입력 안 함)</span></div>
+  <div class="leg"><span><i style="background:var(--red)"></i>앞 시각·전날보다 작은 지침 (확인 필요)</span><span><i style="background:var(--yel)"></i>지난 시각인데 빈칸</span><span><i style="background:var(--auto)"></i>자동 계산 (입력 안 함)</span><span><b style="color:var(--blue)">↶ ↷</b> = 칸마다 되돌리기 · 다시 하기 (Ctrl+Z · Ctrl+Shift+Z)</span></div>
   <div class="wrap">
     <h2>① 유효전력량 지침 — Wh 화면 값 그대로</h2>
     <div class="scroll"><table id="grid"></table></div>
-    <div class="note">Wh(유효전력량) 화면 숫자를 그대로 넣음 — Varh(무효) 아님. 계량기를 바꾸거나 0으로 돌린 날은 '교체·초기화'에 체크 → 그날 그 반 사용량은 계산에서 뺌</div>
+    <div class="note">Wh(유효전력량) 화면 숫자를 그대로 넣음 — Varh(무효) 아님. 계량기를 바꾸거나 0으로 돌린 날은 '교체·초기화'에 체크 → 그날 그 반 사용량은 계산에서 뺌<br>잘못 넣거나 지웠으면 칸 왼쪽 ↶ 로 전 값, ↷ 로 다시 앞으로 (칸에서 Ctrl+Z · Ctrl+Shift+Z도 같음)</div>
     <h2>② 시간대별 사용량 kWh (자동)</h2>
     <div class="scroll"><table id="calc"></table></div>
     <div class="note" id="calcNote"></div>
@@ -85,7 +89,13 @@ tr.sum td{font-weight:bold}
 <script>
 (() => {
   // 지침만 받는 수변전일지 (2026-11) — 저장은 열쇠로 암호화한 글만, 열쇠는 링크 # 뒤 (서버로 안 감)
-  const TIMES = ['10', '14', '18', '24'];   // 시각 — 하루 한 번(24시)으로 바꾸려면 ['24'] 만 남기면 표·계산이 따라감
+  // 시각 — 날짜별, 앞에서부터 그날 이상인 첫 줄 (사용자 12/3 "시간 바꿧어 9시 13시 18시 24시") · 하루 한 번(24시)이면 ['24'] 만 남기면 표·계산이 따라감
+  // board.html LOG_SCHED · log_web_read.py SCHED 와 같게
+  const SCHED = [['2026-12-04', ['09', '13', '18', '24']], ['', ['10', '14', '18', '24']]];
+  const timesOf = (d) => SCHED.find(([from]) => d >= from)[1];
+  let TIMES = SCHED[0][1];   // 보는 날 시각 (load 에서 바꿈)
+  // 되돌리기 · 다시 하기 (사용자 12/3 "잠구면 여러문제", "콘트롤제트랑 콘트롤 시프트제트를 버튼 두개로 ... 칸별로 왼쪽에") — 칸은 언제든 입력, 잠그지 않음
+  const LIM = 10;   // 칸마다 쌓는 전 값 수
   const PAN = [
     { id: 'HV', name: '특고압 HV-4', sub: 'GIPAM 115FI · Wh 키', unit: 'MWh', mul: 1000 },
     { id: 'LV4', name: 'LV-4 전등·전열', sub: 'TR-1 · GIMAC · WH', unit: 'MWh', mul: 1000 },
@@ -134,14 +144,14 @@ tr.sum td{font-weight:bold}
   async function dec(s) {
     try { const u = fromB64(s); return JSON.parse(td.decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: u.subarray(0, 12) }, KEY, u.subarray(12)))); } catch (e) { return null; }
   }
-  const blank = () => ({ r: {}, x: {} });
+  const blank = () => ({ r: {}, x: {}, b: {}, n: {} });   // b = 되돌리기 쌓임, n = 다시 하기 쌓임 {반: {시: [값…]}} (끝이 다음 차례)
   async function getDay(d) {   // 없으면 빈 날, 못 읽으면 오류
     const res = await fetch(BASE + PFX + d + '?key=' + API);
     if (res.status === 404) return blank();
     if (!res.ok) throw new Error('읽기 ' + res.status);
     const j = await res.json(); const v = j.fields && j.fields.v && j.fields.v.stringValue;
     const o = v ? await dec(v) : null;
-    return o && typeof o === 'object' ? { r: o.r || {}, x: o.x || {}, u: o.u } : blank();
+    return o && typeof o === 'object' ? { r: o.r || {}, x: o.x || {}, b: o.b || {}, n: o.n || {}, u: o.u } : blank();
   }
   async function putDay(d, o) {
     const res = await fetch(BASE + PFX + d + '?key=' + API, { method: 'PATCH', headers: { 'Content-Type': 'application/json' },
@@ -150,31 +160,48 @@ tr.sum td{font-weight:bold}
   }
 
   // 상태
-  let cur = kstToday(), day = blank(), prev = blank(), dirty = {}, dirtyX = {}, timer = null, saving = null;
+  let cur = kstToday(), day = blank(), prev = blank(), dirty = {}, dirtyX = {}, sess = {}, timer = null, saving = null;
   const val = (o, p, t) => ((o.r[p] || {})[t] == null ? '' : String(o.r[p][t]));
   const pointsOf = (p) => [val(prev, p.id, '24'), ...TIMES.map((t) => val(day, p.id, t))];   // 전날 24시 + 오늘 시각들
-  const passed = (d, t) => Date.now() > utc(d) + (Number(t) - 9) * 3600e3 + 3600e3;   // 그 시각(한국) + 1시간 지났나
+  const slotAt = (d, t) => utc(d) + (Number(t) - 9) * 3600e3;   // 그 칸 시각(한국) — utc(날짜) = 그날 한국 09:00
+  const passed = (d, t) => Date.now() > slotAt(d, t) + 3600e3;   // 그 시각(한국) + 1시간 지났나
+  // 칸 이력 : 고치는 중(sess)이면 시작 전 값을 되돌리기 끝에 얹은 셈 (다시 하기는 비움), 아니면 저장된 쌓임
+  const stk = (o, f, p, t) => { const a = ((o[f] || {})[p] || {})[t]; return Array.isArray(a) ? a : []; };
+  function setH(o, p, t, h) {
+    for (const f of ['b', 'n']) { o[f] = o[f] || {}; o[f][p] = o[f][p] || {}; if (h[f].length) o[f][p][t] = h[f]; else delete o[f][p][t]; }
+  }
+  function hist(p, t) {
+    const s = sess[p + '|' + t];
+    if (!s) return { b: stk(day, 'b', p, t), n: stk(day, 'n', p, t) };
+    return val(day, p, t) === s.base ? { b: s.b, n: s.n } : { b: [...s.b, s.base].slice(-LIM), n: [] };
+  }
+  const hh = (t) => String(Number(t));   // '09' → '9'
 
   function buildGrid() {
     const g = $('grid'); g.replaceChildren();
     const hr = el('tr'); hr.append(el('th', 'it', '반 (화면)'), el('th', 'u', '단위'), el('th', null, '전날 24시'));
-    TIMES.forEach((t) => { const th = el('th', null, t + '시'); th.append(el('small', null, 'Wh 화면 값')); hr.append(th); });
+    TIMES.forEach((t) => { const th = el('th', null, hh(t) + '시'); th.append(el('small', null, 'Wh 화면 값')); hr.append(th); });
     hr.append(el('th', null, '교체·초기화')); g.append(hr);
     PAN.forEach((p, pi) => {
       const tr = el('tr'); const it = el('td', 'it', p.name); it.append(el('small', null, p.sub + ' · ' + p.unit));
       tr.append(it, el('td', 'u', p.unit), el('td', 'c', val(prev, p.id, '24')));
       TIMES.forEach((t, ti) => {
         const td = el('td', 'cell'); const inp = el('input'); inp.type = 'text'; inp.inputMode = 'decimal'; inp.autocomplete = 'off';
-        inp.dataset.p = pi; inp.dataset.t = ti; inp.value = val(day, p.id, t); inp.setAttribute('aria-label', p.name + ' ' + t + '시');
-        td.append(inp); tr.append(td);
+        inp.dataset.p = pi; inp.dataset.t = ti; inp.value = val(day, p.id, t); inp.setAttribute('aria-label', p.name + ' ' + hh(t) + '시');
+        const hb = el('span', 'hb');
+        [['↶', -1, '되돌리기'], ['↷', 1, '다시 하기']].forEach(([c, d, n]) => { const b = el('button', null, c); b.type = 'button'; b.tabIndex = -1; b.dataset.d = d; b.setAttribute('aria-label', p.name + ' ' + hh(t) + '시 ' + n); hb.append(b); });
+        td.append(hb, inp); tr.append(td);
       });
       const tx = el('td', 'x'); const cb = el('input'); cb.type = 'checkbox'; cb.dataset.p = pi; cb.checked = !!day.x[p.id]; cb.setAttribute('aria-label', p.name + ' 교체·초기화');
       tx.append(cb); tr.append(tx); g.append(tr);
     });
   }
-  function paint() {   // 칸 색 : 빨강 = 앞 점보다 작음(또는 숫자 아님), 노랑 = 지난 시각인데 빈칸
+  function paint() {   // 칸 색 : 빨강 = 앞 점보다 작음(또는 숫자 아님), 노랑 = 지난 시각인데 빈칸 · 칸 왼쪽 ↶ ↷ (되돌리기 · 다시 하기)
     $('grid').querySelectorAll('td.cell input').forEach((inp) => {
       const p = PAN[inp.dataset.p], ti = Number(inp.dataset.t), td = inp.parentNode;
+      const h = hist(p.id, TIMES[ti]), [bu, br] = td.querySelectorAll('.hb button'), lab = (a) => (a[a.length - 1] === '' ? '빈칸' : a[a.length - 1]);
+      bu.disabled = !h.b.length; bu.title = h.b.length ? '되돌리기 (Ctrl+Z) → ' + lab(h.b) : '되돌릴 것 없음';
+      br.disabled = !h.n.length; br.title = h.n.length ? '다시 하기 (Ctrl+Shift+Z) → ' + lab(h.n) : '다시 할 것 없음';
       const v = num(inp.value); let red = Number.isNaN(v), yel = false;
       if (v == null) yel = passed(cur, TIMES[ti]);
       else if (!red && !day.x[p.id]) {
@@ -199,7 +226,7 @@ tr.sum td{font-weight:bold}
     if (a == null || b == null || Number.isNaN(a) || Number.isNaN(b)) return null;
     const d = (b - a) * p.mul; return d < 0 ? 'neg' : Math.round(d);
   }
-  const labels = () => { const pts = ['0', ...TIMES]; return TIMES.map((t, i) => (pts[i] === '0' && t === '24' ? '하루' : pts[i] + ' ~ ' + t + '시')); };
+  const labels = () => { const pts = ['0', ...TIMES]; return TIMES.map((t, i) => (pts[i] === '0' && t === '24' ? '하루' : hh(pts[i]) + ' ~ ' + hh(t) + '시')); };
   const cellOf = (v) => { const td = el('td', 'c'); if (v === 'x') { td.textContent = '교체'; td.classList.add('xo'); } else if (v === 'neg') { td.textContent = '확인'; td.classList.add('red'); } else if (v != null) td.textContent = fmt(v); return td; };
   function calc() {
     const c = $('calc'); c.replaceChildren();
@@ -216,7 +243,7 @@ tr.sum td{font-weight:bold}
     const t2 = el('tr', 'sum'); t2.append(el('td', 'it', '특고압 − LV 합계'));
     cols.forEach((k, i) => { const a = hv[i], b = lv[i]; const td = el('td', 'c'); if (okN(a) && okN(b)) td.textContent = (a - b >= 0 ? '+' : '−') + fmt(Math.abs(a - b)) + (b ? ' (' + ((a - b) / b * 100 >= 0 ? '+' : '') + ((a - b) / b * 100).toFixed(1) + '%)' : ''); t2.append(td); });
     c.append(t2);
-    $('calcNote').textContent = (one ? '하루 = 24시 지침 − 전날 24시 지침.' : '0 ~ 10시 = 전날 24시 → 10시, 하루 = 24시 지침 − 전날 24시 지침.') + ' MWh 반은 × 1000. 특고압·LV-4·LV-5 화면은 0.1 MWh(100 kWh) 단위라 칸마다 ±100 kWh 오차.';
+    $('calcNote').textContent = (one ? '하루 = 24시 지침 − 전날 24시 지침.' : '0 ~ ' + hh(TIMES[0]) + '시 = 전날 24시 → ' + hh(TIMES[0]) + '시, 하루 = 24시 지침 − 전날 24시 지침.') + ' MWh 반은 × 1000. 특고압·LV-4·LV-5 화면은 0.1 MWh(100 kWh) 단위라 칸마다 ±100 kWh 오차.';
   }
   const refresh = () => { paint(); calc(); };
 
@@ -226,20 +253,26 @@ tr.sum td{font-weight:bold}
   async function save() {
     clearTimeout(timer); timer = null;
     if (saving) { await saving; if (!Object.keys(dirty).length && !Object.keys(dirtyX).length) return; }
-    const d = cur, sendR = { ...dirty }, sendX = { ...dirtyX };
+    const d = cur, sendR = { ...dirty }, sendX = { ...dirtyX }, sendH = {};
+    for (const k in sendR) { const [p, t] = k.split('|'); sendH[k] = hist(p, t); }
     if (!Object.keys(sendR).length && !Object.keys(sendX).length) return;
     saving = (async () => {
       try {
         const latest = await getDay(d);
-        for (const k in sendR) { const [p, t] = k.split('|'); latest.r[p] = latest.r[p] || {}; if (sendR[k] === '') delete latest.r[p][t]; else latest.r[p][t] = sendR[k]; }
+        for (const k in sendR) {
+          const [p, t] = k.split('|'); latest.r[p] = latest.r[p] || {};
+          if (sendR[k] === '') delete latest.r[p][t]; else latest.r[p][t] = sendR[k];
+          setH(latest, p, t, sendH[k]);
+        }
         for (const p in sendX) latest.x[p] = sendX[p];
         latest.u = new Date().toISOString();
         await putDay(d, latest);
         for (const k in sendR) if (dirty[k] === sendR[k]) delete dirty[k];
         for (const p in sendX) if (dirtyX[p] === sendX[p]) delete dirtyX[p];
         if (d === cur) {   // 남이 넣은 칸도 보이게 (내가 고치는 중인 칸은 그대로)
-          day.r = latest.r; day.x = latest.x;
-          for (const k in dirty) { const [p, t] = k.split('|'); day.r[p] = day.r[p] || {}; day.r[p][t] = dirty[k]; }
+          const keep = {}; for (const k in dirty) { const [p, t] = k.split('|'); keep[k] = { b: stk(day, 'b', p, t), n: stk(day, 'n', p, t) }; }
+          day.r = latest.r; day.x = latest.x; day.b = latest.b; day.n = latest.n;
+          for (const k in dirty) { const [p, t] = k.split('|'); day.r[p] = day.r[p] || {}; day.r[p][t] = dirty[k]; setH(day, p, t, keep[k]); }
           Object.assign(day.x, dirtyX);
           $('grid').querySelectorAll('td.cell input').forEach((inp) => { if (document.activeElement !== inp) inp.value = val(day, PAN[inp.dataset.p].id, TIMES[inp.dataset.t]); });
           refresh();
@@ -252,12 +285,28 @@ tr.sum td{font-weight:bold}
   }
   async function flush() { if (timer || Object.keys(dirty).length || Object.keys(dirtyX).length) await save(); if (saving) await saving; }
 
-  function setVal(inp, v) {
-    const p = PAN[inp.dataset.p], t = TIMES[inp.dataset.t];
+  function putVal(inp, v) {
+    const p = PAN[inp.dataset.p].id, t = TIMES[inp.dataset.t];
     v = String(v).trim(); inp.value = v;
-    day.r[p.id] = day.r[p.id] || {}; if (v === '') delete day.r[p.id][t]; else day.r[p.id][t] = v;
-    dirty[p.id + '|' + t] = v;
+    day.r[p] = day.r[p] || {}; if (v === '') delete day.r[p][t]; else day.r[p][t] = v;
+    dirty[p + '|' + t] = v;
   }
+  function setVal(inp, v) {   // 손으로 넣음 — 칸에서 처음 바꿀 때 시작 전 값과 쌓임을 잡아 둠
+    const p = PAN[inp.dataset.p].id, t = TIMES[inp.dataset.t], k = p + '|' + t;
+    if (!sess[k]) sess[k] = { base: val(day, p, t), b: stk(day, 'b', p, t), n: stk(day, 'n', p, t) };
+    putVal(inp, v);
+  }
+  function endSess(k) { if (!sess[k]) return; const [p, t] = k.split('|'); setH(day, p, t, hist(p, t)); delete sess[k]; }   // 칸에서 나감 → 쌓임 확정
+  function step(inp, dir) {   // dir -1 = 되돌리기 ↶ (Ctrl+Z), +1 = 다시 하기 ↷ (Ctrl+Shift+Z)
+    const p = PAN[inp.dataset.p].id, t = TIMES[inp.dataset.t];
+    endSess(p + '|' + t);
+    const h = hist(p, t), from = dir < 0 ? h.b : h.n; if (!from.length) return;
+    const v = from[from.length - 1], now = val(day, p, t);
+    setH(day, p, t, dir < 0 ? { b: h.b.slice(0, -1), n: [...h.n, now].slice(-LIM) } : { b: [...h.b, now].slice(-LIM), n: h.n.slice(0, -1) });
+    putVal(inp, v); refresh(); schedule();
+    if (document.activeElement === inp) inp.select();
+  }
+  const keyOf = (inp) => PAN[inp.dataset.p].id + '|' + TIMES[inp.dataset.t];
   const inputAt = (pi, ti) => $('grid').querySelector('td.cell input[data-p="' + pi + '"][data-t="' + ti + '"]');
   function move(inp, dp, dt) { const n = inputAt(Number(inp.dataset.p) + dp, Number(inp.dataset.t) + dt); if (n) { n.focus(); n.select(); } }
 
@@ -269,7 +318,7 @@ tr.sum td{font-weight:bold}
     try {
       const [a, b] = await Promise.all([getDay(d), getDay(addDay(d, -1))]);
       if (cur !== d) return;
-      day = a; prev = b; dirty = {}; dirtyX = {};
+      day = a; prev = b; dirty = {}; dirtyX = {}; sess = {}; TIMES = timesOf(d);
       buildGrid(); refresh(); setSaved(day.u ? '마지막 저장 ' + new Date(Date.parse(day.u) + 9 * 3600e3).toISOString().slice(11, 16) : '');
     } catch (e) { setSaved('불러오기 안 됨 — 인터넷 확인 (' + e.message + ')', true); }
   }
@@ -353,8 +402,8 @@ tr.sum td{font-weight:bold}
   // logStyles·logSheetXml·logZip 은 판 board.html 에서 글자 그대로 옮김 (같은 데이터면 파일 속이 같음) — 판을 고치면 여기도 같이
   function loadJs(src, g) { return new Promise((ok, no) => { if (window[g]) return ok(); const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = () => no(new Error('엑셀 도구를 못 불러옴')); document.head.append(s); }); }
   const XLS_PAN = [['HV', 2, 1000, 'MWh', '특고압 (HV-4)'], ['LV4', 7, 1000, 'MWh', '전등전열 (LV-4)'], ['LV5', 12, 1000, 'MWh', '냉난방 (LV-5)'], ['LV9', 17, 1, 'kWh', '일반동력 (LV-9)'], ['LV10', 22, 1000, 'MWh', '비상동력 (LV-10)']];   // 반, 시간별 표 첫 열 (지침 3칸 + 사용량 2칸), 배율, 지침 단위, 반별 표 이름
-  const XLS_H = 21;   // 하루 블록 줄 수 (시각은 LOG_TIMES)
-  const LOG_TIMES = ['10', '14', '18', '24'], logNum = num, logAdd = addDay;   // 판 함수가 쓰는 이름 (엑셀 시각은 TIMES 와 따로 늘 넷)
+  const XLS_H = 21;   // 하루 블록 줄 수 (시각은 그날 timesOf — 엑셀은 늘 네 줄)
+  const logNum = num, logAdd = addDay;   // 판 함수가 쓰는 이름
   let xform = null;
   async function formGet() {
     if (xform) return xform;
@@ -418,8 +467,9 @@ tr.sum td{font-weight:bold}
       form.merges.filter((g) => g[3] <= 3).forEach(([c1, r1, c2, r2]) => merges.push('<mergeCell ref="' + at(c1, r1) + ':' + at(c2, r2) + '"/>'));
       // 4 ~ 12줄 = 시간별 표
       const uv = { 8: {}, 9: {}, 10: {}, 11: {}, 12: {} };   // 줄 → 반 → 사용량 (LV 합계 계산 값용)
+      const LOG_TIMES = timesOf(d), orig = LOG_TIMES === SCHED[SCHED.length - 1][1];   // 그날 시각 (첫 시각표만 원래 양식 글자)
       box(1, 4, 1, 7, S.hdr, { s: lab(1, 4) || '시간별' });
-      LOG_TIMES.forEach((t, k) => box(1, 8 + k, 1, 8 + k, S.hdr, { s: lab(1, 8 + k) || t + ':00' }));
+      LOG_TIMES.forEach((t, k) => box(1, 8 + k, 1, 8 + k, S.hdr, { s: (orig && lab(1, 8 + k)) || hh(t) + ':00' }));
       box(1, 12, 1, 12, S.hdr, { s: '하루 계' });
       XLS_PAN.forEach(([id, c0, mul, unit]) => {
         const kva = lab(c0, 5);
@@ -528,6 +578,8 @@ tr.sum td{font-weight:bold}
   });
   grid.addEventListener('keydown', (e) => {
     const inp = e.target; if (!inp.matches('td.cell input') || e.isComposing) return;
+    const zy = e.code === 'KeyZ' ? 'z' : e.code === 'KeyY' ? 'y' : '';   // 한글 입력 상태여도 같은 키
+    if (zy && (e.ctrlKey || e.metaKey) && !e.altKey) { e.preventDefault(); step(inp, zy === 'y' || e.shiftKey ? 1 : -1); return; }
     const atStart = inp.selectionStart === 0 && inp.selectionEnd === 0, atEnd = inp.selectionStart === inp.value.length;
     if (e.key === 'Enter') { e.preventDefault(); move(inp, e.shiftKey ? -1 : 1, 0); }
     else if (e.key === 'ArrowDown') { e.preventDefault(); move(inp, 1, 0); }
@@ -535,6 +587,11 @@ tr.sum td{font-weight:bold}
     else if (e.key === 'ArrowLeft' && atStart) { e.preventDefault(); move(inp, 0, -1); }
     else if (e.key === 'ArrowRight' && atEnd) { e.preventDefault(); move(inp, 0, 1); }
   });
+  grid.addEventListener('click', (e) => {   // 칸 왼쪽 ↶ ↷
+    const b = e.target.closest('.hb button'); if (!b) return;
+    step(b.closest('td').querySelector('input'), Number(b.dataset.d));
+  });
+  grid.addEventListener('focusout', (e) => { if (e.target.matches('td.cell input')) { endSess(keyOf(e.target)); setTimeout(paint, 0); } });
   grid.addEventListener('focusin', (e) => { if (e.target.matches('td.cell input')) setTimeout(() => e.target.select(), 0); });
   grid.addEventListener('paste', (e) => {
     const inp = e.target; if (!inp.matches('td.cell input')) return;
@@ -543,7 +600,7 @@ tr.sum td{font-weight:bold}
     e.preventDefault();
     const rows = text.replace(/\r/g, '').replace(/\n$/, '').split('\n').map((r) => r.split('\t'));
     const p0 = Number(inp.dataset.p), t0 = Number(inp.dataset.t);
-    rows.forEach((r, i) => r.forEach((v, j) => { const c = inputAt(p0 + i, t0 + j); if (c) setVal(c, v); }));
+    rows.forEach((r, i) => r.forEach((v, j) => { const c = inputAt(p0 + i, t0 + j); if (c) { setVal(c, v); if (c !== document.activeElement) endSess(keyOf(c)); } }));
     refresh(); schedule();
   });
   $('prev').addEventListener('click', () => go(addDay(cur, -1)));
