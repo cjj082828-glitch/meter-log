@@ -240,7 +240,8 @@ tr.sum td{font-weight:bold}
   const refresh = () => { paint(); calc(); };
 
   const setSaved = (s, bad) => { $('saved').textContent = s; $('saved').classList.toggle('bad', !!bad); };
-  function schedule() { clearTimeout(timer); setSaved('저장 중…'); timer = setTimeout(save, 1200); }
+  let lost = false;
+  function schedule() { clearTimeout(timer); if (!lost) setSaved('저장 중…'); timer = setTimeout(save, 1200); }
   async function save() {
     clearTimeout(timer); timer = null;
     if (saving) { await saving; if (!Object.keys(dirty).length && !Object.keys(dirtyX).length) return; }
@@ -268,8 +269,8 @@ tr.sum td{font-weight:bold}
           $('grid').querySelectorAll('td.cell input').forEach((inp) => { if (document.activeElement !== inp) inp.value = val(day, PAN[inp.dataset.p].id, TIMES[inp.dataset.t]); });
           refresh();
         }
-        setSaved(Object.keys(dirty).length ? '저장 중…' : '자동 저장됨 ' + hm());
-      } catch (e) { setSaved('저장 안 됨 — 인터넷 확인 (' + e.message + ')', true); }
+        lost = false; setSaved(Object.keys(dirty).length ? '저장 중…' : '자동 저장됨 ' + hm());
+      } catch (e) { lost = true; setSaved('저장 안 됨 — 인터넷 확인 (' + e.message + ')', true); }
     })();
     await saving; saving = null;
     if (Object.keys(dirty).length || Object.keys(dirtyX).length) schedule();
@@ -312,7 +313,7 @@ tr.sum td{font-weight:bold}
       buildGrid(); refresh(); setSaved(day.u ? '마지막 저장 ' + new Date(Date.parse(day.u) + 9 * 3600e3).toISOString().slice(11, 16) : '');
     } catch (e) { setSaved('불러오기 안 됨 — 인터넷 확인 (' + e.message + ')', true); }
   }
-  async function go(d) { if (!d || d > kstToday()) return; await flush(); load(d); }
+  async function go(d) { if (!d || d > kstToday()) return; await flush(); if (!lost) load(d); }
   let home = kstToday(), lastIn = 0, peekAt = 0, busy = false;
   const full24 = (o) => PAN.every((p) => val(o, p.id, '24') !== '');
   async function roll() {
@@ -327,7 +328,8 @@ tr.sum td{font-weight:bold}
         peekAt = Date.now(); if (!full24(await getDay(from))) return;
       }
       if (cur !== from || lastIn !== seen) return;
-      home = t; await flush(); if (cur === from) load(t);
+      await flush(); if (lost) return;
+      home = t; if (cur === from) load(t);
     } catch (e) {} finally { busy = false; }
   }
 
