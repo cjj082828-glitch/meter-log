@@ -1,0 +1,601 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>수변전일지</title>
+<style>
+:root{--line:#C9CED6;--head:#EEF1F5;--auto:#E4E7EB;--red:#F8C9C9;--yel:#FFF0A8;--blue:#1F6FD1;--ink:#1D232B;--muted:#5B6470}
+*{box-sizing:border-box}
+body{margin:0;background:#F6F7F9;color:var(--ink);font:15px "Malgun Gothic","Apple SD Gothic Neo",sans-serif}
+.top{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:10px 16px;background:#fff;border-bottom:2px solid var(--blue)}
+.top b{font-size:18px;margin-right:4px}
+.btn{border:1px solid var(--line);border-radius:4px;background:#fff;padding:5px 10px;font:inherit;font-size:13px;cursor:pointer;color:var(--ink)}
+.btn.pri{background:var(--blue);border-color:var(--blue);color:#fff}
+.btn:disabled{opacity:.6;cursor:progress}
+#date{font:inherit;font-weight:bold;border:1px solid var(--line);border-radius:4px;padding:3px 22px 3px 6px;width:118px;cursor:pointer;caret-color:transparent;color:var(--ink);background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%235B6470' stroke-width='1.6'/%3E%3C/svg%3E") no-repeat right 7px center}
+.cal{position:fixed;z-index:50;width:272px;padding:8px 10px 10px;background:#fff;border:1px solid var(--line);border-radius:8px;box-shadow:0 6px 20px rgba(0,0,0,.18);touch-action:none;overscroll-behavior:contain;user-select:none;-webkit-user-select:none}
+.cal-h{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px}
+.cal-t{font-size:15px}
+.cal-nav{width:36px;height:30px;border:1px solid var(--line);border-radius:4px;background:#fff;font:inherit;font-size:16px;cursor:pointer;color:var(--ink)}
+.cal-nav:disabled{opacity:.35;cursor:default}
+.cal-g{display:grid;grid-template-columns:repeat(7,1fr);gap:2px;text-align:center}
+.cal-w{font-size:12px;color:var(--muted);padding:2px 0}
+.cal-d{height:32px;border:0;border-radius:4px;background:transparent;font:inherit;font-size:14px;cursor:pointer;color:var(--ink)}
+.cal-d:hover{background:var(--head)}
+.cal-d.su,.cal-w.su{color:#C0392B}.cal-d.sa,.cal-w.sa{color:var(--blue)}
+.cal-d.now{box-shadow:inset 0 0 0 1.5px var(--blue);font-weight:bold}
+.cal-d.on{background:var(--blue);color:#fff;font-weight:bold}
+.cal-d:disabled{color:#C3C8CF;cursor:default;background:transparent}
+#dow{font-weight:bold}
+#saved{font-size:13px;color:#3B7A3B}#saved.bad{color:#B8323C;font-weight:bold}
+.sp{flex:1}
+.leg{display:flex;flex-wrap:wrap;gap:14px;padding:8px 16px;font-size:12.5px;color:#4A535E}
+.leg i{display:inline-block;width:14px;height:14px;border:1px solid var(--line);vertical-align:-2px;margin-right:4px}
+.wrap{padding:0 16px 24px;max-width:1100px}
+h2{font-size:15px;margin:14px 0 6px}
+table{border-collapse:collapse;background:#fff;width:100%}
+th,td{border:1px solid var(--line);padding:0;height:36px;white-space:nowrap}
+th{background:var(--head);font-size:13px;padding:4px 8px}
+th small{display:block;font-weight:normal;color:var(--muted);font-size:11.5px}
+td.it{padding:4px 8px}td.it small{display:block;color:var(--muted);font-size:12px}
+td.u{color:var(--muted);font-size:13px;text-align:center;padding:0 6px}
+td.v,td.c{text-align:right;font-family:Consolas,"Malgun Gothic",monospace;font-size:15.5px;padding:0 8px;min-width:92px}
+td.c,td.auto{background:var(--auto);color:#3F4852}
+td.cell input{width:100%;height:35px;border:0;padding:0 8px 0 48px;text-align:right;font-family:Consolas,"Malgun Gothic",monospace;font-size:15.5px;background:transparent;outline:none}
+td.cell:focus-within{outline:2px solid var(--blue);outline-offset:-2px}
+td.red{background:var(--red)}td.yel{background:var(--yel)}
+td.cell{position:relative;min-width:128px}
+td.cell .hb{position:absolute;left:3px;top:50%;transform:translateY(-50%);display:flex;gap:2px}
+td.cell .hb button{width:20px;height:24px;padding:0;border:1px solid transparent;border-radius:4px;background:transparent;font:15px/1 "Malgun Gothic",sans-serif;color:var(--blue);cursor:pointer}
+td.cell .hb button:hover:not(:disabled){background:var(--head);border-color:var(--line)}td.cell .hb button:disabled{color:#C3C8CF;cursor:default}
+td.x{text-align:center;padding:0 6px}td.x input{width:18px;height:18px}
+td.xo{color:var(--muted);font-family:inherit;font-size:13px;text-align:center}
+tr.sum td{font-weight:bold}
+.note{font-size:12.5px;color:var(--muted);margin-top:5px;line-height:1.55}
+.scroll{overflow-x:auto}
+#nokey{padding:40px 16px;font-size:16px}
+@media (max-width:700px){
+  .top{padding:8px 10px}.sp{display:none}.wrap{padding:0 8px 16px}.leg{padding:6px 10px}
+  td.v,td.c{min-width:70px;font-size:14.5px}td.cell input{font-size:14.5px}td.u,th.u,td.it small{display:none}
+  td.it,th.it{position:sticky;left:0;z-index:1;background:#fff}th.it{background:var(--head)}
+  .top{gap:6px}.top .btn{padding:5px 8px}.top .pc{display:none}
+}
+</style>
+</head>
+<body>
+<div id="nokey" hidden>받은 링크로 열어 주세요.</div>
+<div id="app" hidden>
+  <div class="top">
+    <b>수변전일지</b>
+    <button class="btn" id="prev" type="button" aria-label="전날">‹</button>
+    <input type="text" id="date" readonly inputmode="none" autocomplete="off" aria-label="날짜" aria-haspopup="dialog" title="날짜 고르기"><span id="dow"></span>
+    <button class="btn" id="next" type="button" aria-label="다음 날">›</button>
+    <button class="btn" id="today" type="button">오늘</button>
+    <span id="saved"></span><span class="sp"></span>
+    <button class="btn pri" id="xlsx" type="button">엑셀 <span class="pc">받기 </span>(이달)</button><button class="btn" id="xlsxY" type="button">엑셀 <span class="pc">받기 </span>(올해)</button>
+  </div>
+  <div class="leg"><span><i style="background:var(--red)"></i>앞 시각·전날보다 작은 지침 (확인 필요)</span><span><i style="background:var(--yel)"></i>지난 시각인데 빈칸</span><span><i style="background:var(--auto)"></i>자동 계산 (입력 안 함)</span><span><b style="color:var(--blue)">↶ ↷</b> = 칸마다 되돌리기 · 다시 하기 (Ctrl+Z · Ctrl+Shift+Z)</span></div>
+  <div class="wrap">
+    <h2>① 유효전력량 지침 — Wh 화면 값 그대로</h2>
+    <div class="scroll"><table id="grid"></table></div>
+    <div class="note">Wh(유효전력량) 화면 숫자를 그대로 넣음 — Varh(무효) 아님. 계량기를 바꾸거나 0으로 돌린 날은 '교체·초기화'에 체크 → 그날 그 반 사용량은 계산에서 뺌<br>잘못 넣거나 지웠으면 칸 왼쪽 ↶ 로 전 값, ↷ 로 다시 앞으로 (칸에서 Ctrl+Z · Ctrl+Shift+Z도 같음)</div>
+    <h2>② 시간대별 사용량 kWh (자동)</h2>
+    <div class="scroll"><table id="calc"></table></div>
+    <div class="note" id="calcNote"></div>
+  </div>
+</div>
+<script>
+(() => {
+  const SCHED = [['2026-12-01', ['09', '13', '18', '24']], ['', ['10', '14', '18', '24']]];
+  const timesOf = (d) => SCHED.find(([from]) => d >= from)[1];
+  let TIMES = SCHED[0][1];
+  const LIM = 10;
+  const PAN = [
+    { id: 'HV', name: '특고압 HV-4', sub: 'GIPAM 115FI · Wh 키', unit: 'MWh', mul: 1000 },
+    { id: 'LV4', name: 'LV-4 전등·전열', sub: 'TR-1 · GIMAC · WH', unit: 'MWh', mul: 1000 },
+    { id: 'LV5', name: 'LV-5 냉·난방', sub: 'TR-2 · GIMAC · WH', unit: 'MWh', mul: 1000 },
+    { id: 'LV9', name: 'LV-9 일반동력', sub: 'TR-3 · GIMAC · WH', unit: 'kWh', mul: 1 },
+    { id: 'LV10', name: 'LV-10 비상동력', sub: 'TR-4 · GIMAC · WH', unit: 'MWh', mul: 1000 },
+  ];
+  const LVS = PAN.filter((p) => p.id !== 'HV');
+  const API = 'AIzaSyD-D7JrKxQybk1ts3UPUEM-DY9S0v9Py-w';
+  const BASE = 'https://firestore.googleapis.com/v1/projects/automatic-becf5/databases/(default)/documents/ppld/';
+  const DOW = ['일', '월', '화', '수', '목', '금', '토'];
+  const $ = (id) => document.getElementById(id);
+  const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+  const utc = (s) => { const [y, m, d] = s.split('-').map(Number); return Date.UTC(y, m - 1, d); };
+  const iso = (t) => new Date(t).toISOString().slice(0, 10);
+  const addDay = (s, n) => iso(utc(s) + n * 864e5);
+  const kstToday = () => iso(Date.now() + 9 * 3600e3);
+  const hm = () => new Date(Date.now() + 9 * 3600e3).toISOString().slice(11, 16);
+  const fmt = (n) => Math.round(n).toLocaleString('ko-KR');
+  const num = (s) => { s = String(s == null ? '' : s).replace(/[,\s]/g, ''); return s === '' ? null : (/^-?\d+(\.\d+)?$/.test(s) ? Number(s) : NaN); };
+
+  let SECRET = '';
+  try {
+    if (location.hash.length > 1) { SECRET = decodeURIComponent(location.hash.slice(1)); localStorage.setItem('sl_k', SECRET); history.replaceState(null, '', location.pathname + location.search); }
+    else SECRET = localStorage.getItem('sl_k') || '';
+  } catch (e) {}
+  if (!SECRET) { $('nokey').hidden = false; return; }
+
+  const te = new TextEncoder(), td = new TextDecoder();
+  const toB64 = (u8) => { let s = ''; for (let i = 0; i < u8.length; i += 8192) s += String.fromCharCode.apply(null, u8.subarray(i, i + 8192)); return btoa(s); };
+  const fromB64 = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
+  const hex = (u8) => Array.from(u8, (b) => b.toString(16).padStart(2, '0')).join('');
+  let KEY = null, PFX = '';
+  async function initKey() {
+    PFX = 'sl_' + hex(new Uint8Array(await crypto.subtle.digest('SHA-256', te.encode(SECRET)))).slice(0, 16) + '_';
+    const base = await crypto.subtle.importKey('raw', te.encode(SECRET), 'PBKDF2', false, ['deriveKey']);
+    KEY = await crypto.subtle.deriveKey({ name: 'PBKDF2', salt: te.encode('sublog-v1'), iterations: 150000, hash: 'SHA-256' }, base, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
+  }
+  async function enc(obj) {
+    const iv = crypto.getRandomValues(new Uint8Array(12));
+    const ct = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, KEY, te.encode(JSON.stringify(obj))));
+    const out = new Uint8Array(12 + ct.length); out.set(iv); out.set(ct, 12); return toB64(out);
+  }
+  async function dec(s) {
+    try { const u = fromB64(s); return JSON.parse(td.decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: u.subarray(0, 12) }, KEY, u.subarray(12)))); } catch (e) { return null; }
+  }
+  const blank = () => ({ r: {}, x: {}, b: {}, n: {} });
+  async function getDay(d) {
+    const res = await fetch(BASE + PFX + d + '?key=' + API);
+    if (res.status === 404) return blank();
+    if (!res.ok) throw new Error('읽기 ' + res.status);
+    const j = await res.json(); const v = j.fields && j.fields.v && j.fields.v.stringValue;
+    const o = v ? await dec(v) : null;
+    return o && typeof o === 'object' ? { r: o.r || {}, x: o.x || {}, b: o.b || {}, n: o.n || {}, u: o.u } : blank();
+  }
+  async function putDay(d, o) {
+    const res = await fetch(BASE + PFX + d + '?key=' + API, { method: 'PATCH', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ fields: { v: { stringValue: await enc(o) }, t: { integerValue: String(Date.now()) } } }) });
+    if (!res.ok) throw new Error('저장 ' + res.status);
+  }
+
+  let cur = kstToday(), day = blank(), prev = blank(), dirty = {}, dirtyX = {}, sess = {}, timer = null, saving = null;
+  const val = (o, p, t) => ((o.r[p] || {})[t] == null ? '' : String(o.r[p][t]));
+  const pointsOf = (p) => [val(prev, p.id, '24'), ...TIMES.map((t) => val(day, p.id, t))];
+  const slotAt = (d, t) => utc(d) + (Number(t) - 9) * 3600e3;
+  const passed = (d, t) => Date.now() > slotAt(d, t) + 3600e3;
+  const stk = (o, f, p, t) => { const a = ((o[f] || {})[p] || {})[t]; return Array.isArray(a) ? a : []; };
+  function setH(o, p, t, h) {
+    for (const f of ['b', 'n']) { o[f] = o[f] || {}; o[f][p] = o[f][p] || {}; if (h[f].length) o[f][p][t] = h[f]; else delete o[f][p][t]; }
+  }
+  function hist(p, t) {
+    const s = sess[p + '|' + t];
+    if (!s) return { b: stk(day, 'b', p, t), n: stk(day, 'n', p, t) };
+    return val(day, p, t) === s.base ? { b: s.b, n: s.n } : { b: [...s.b, s.base].slice(-LIM), n: [] };
+  }
+  const hh = (t) => String(Number(t));
+
+  function buildGrid() {
+    const g = $('grid'); g.replaceChildren();
+    const hr = el('tr'); hr.append(el('th', 'it', '반 (화면)'), el('th', 'u', '단위'), el('th', null, '전날 24시'));
+    TIMES.forEach((t) => { const th = el('th', null, hh(t) + '시'); th.append(el('small', null, 'Wh 화면 값')); hr.append(th); });
+    hr.append(el('th', null, '교체·초기화')); g.append(hr);
+    PAN.forEach((p, pi) => {
+      const tr = el('tr'); const it = el('td', 'it', p.name); it.append(el('small', null, p.sub + ' · ' + p.unit));
+      tr.append(it, el('td', 'u', p.unit), el('td', 'c', val(prev, p.id, '24')));
+      TIMES.forEach((t, ti) => {
+        const td = el('td', 'cell'); const inp = el('input'); inp.type = 'text'; inp.inputMode = 'decimal'; inp.autocomplete = 'off';
+        inp.dataset.p = pi; inp.dataset.t = ti; inp.value = val(day, p.id, t); inp.setAttribute('aria-label', p.name + ' ' + hh(t) + '시');
+        const hb = el('span', 'hb');
+        [['↶', -1, '되돌리기'], ['↷', 1, '다시 하기']].forEach(([c, d, n]) => { const b = el('button', null, c); b.type = 'button'; b.tabIndex = -1; b.dataset.d = d; b.setAttribute('aria-label', p.name + ' ' + hh(t) + '시 ' + n); hb.append(b); });
+        td.append(hb, inp); tr.append(td);
+      });
+      const tx = el('td', 'x'); const cb = el('input'); cb.type = 'checkbox'; cb.dataset.p = pi; cb.checked = !!day.x[p.id]; cb.setAttribute('aria-label', p.name + ' 교체·초기화');
+      tx.append(cb); tr.append(tx); g.append(tr);
+    });
+  }
+  function paint() {
+    $('grid').querySelectorAll('td.cell input').forEach((inp) => {
+      const p = PAN[inp.dataset.p], ti = Number(inp.dataset.t), td = inp.parentNode;
+      const h = hist(p.id, TIMES[ti]), [bu, br] = td.querySelectorAll('.hb button'), lab = (a) => (a[a.length - 1] === '' ? '빈칸' : a[a.length - 1]);
+      bu.disabled = !h.b.length; bu.title = h.b.length ? '되돌리기 (Ctrl+Z) → ' + lab(h.b) : '되돌릴 것 없음';
+      br.disabled = !h.n.length; br.title = h.n.length ? '다시 하기 (Ctrl+Shift+Z) → ' + lab(h.n) : '다시 할 것 없음';
+      const v = num(inp.value); let red = Number.isNaN(v), yel = false;
+      if (v == null) yel = passed(cur, TIMES[ti]);
+      else if (!red && !day.x[p.id]) {
+        const pts = pointsOf(p).slice(0, ti + 1).map(num).filter((x) => x != null && !Number.isNaN(x));
+        if (pts.length && v < pts[pts.length - 1]) red = true;
+      }
+      td.classList.toggle('red', red); td.classList.toggle('yel', yel);
+    });
+  }
+  function segs(p) {
+    if (day.x[p.id]) return TIMES.map(() => 'x');
+    const pts = pointsOf(p).map(num);
+    return TIMES.map((t, i) => {
+      const a = pts[i], b = pts[i + 1];
+      if (a == null || b == null || Number.isNaN(a) || Number.isNaN(b)) return null;
+      const d = (b - a) * p.mul; return d < 0 ? 'neg' : Math.round(d);
+    });
+  }
+  function dayUse(p) {
+    if (day.x[p.id] || !TIMES.includes('24')) return day.x[p.id] ? 'x' : null;
+    const a = num(val(prev, p.id, '24')), b = num(val(day, p.id, '24'));
+    if (a == null || b == null || Number.isNaN(a) || Number.isNaN(b)) return null;
+    const d = (b - a) * p.mul; return d < 0 ? 'neg' : Math.round(d);
+  }
+  const labels = () => { const pts = ['0', ...TIMES]; return TIMES.map((t, i) => (pts[i] === '0' && t === '24' ? '하루' : hh(pts[i]) + ' ~ ' + hh(t) + '시')); };
+  const cellOf = (v) => { const td = el('td', 'c'); if (v === 'x') { td.textContent = '교체'; td.classList.add('xo'); } else if (v === 'neg') { td.textContent = '확인'; td.classList.add('red'); } else if (v != null) td.textContent = fmt(v); return td; };
+  function calc() {
+    const c = $('calc'); c.replaceChildren();
+    const one = TIMES.length === 1;
+    const hr = el('tr'); hr.append(el('th', 'it', '반')); labels().forEach((l) => hr.append(el('th', null, l))); if (!one) hr.append(el('th', null, '하루')); c.append(hr);
+    const rows = PAN.map((p) => ({ p, s: segs(p), d: dayUse(p) }));
+    rows.forEach(({ p, s, d }) => { const tr = el('tr'); tr.append(el('td', 'it', p.name)); s.forEach((v) => tr.append(cellOf(v))); if (!one) tr.append(cellOf(d)); c.append(tr); });
+    const okN = (v) => typeof v === 'number';
+    const lvSum = (pick) => { const xs = rows.filter((r) => r.p.id !== 'HV').map(pick); return xs.every(okN) ? xs.reduce((a, b) => a + b, 0) : null; };
+    const cols = TIMES.map((t, i) => i).concat(one ? [] : ['d']);
+    const pick = (k) => (r) => (k === 'd' ? r.d : r.s[k]);
+    const lv = cols.map((k) => lvSum(pick(k))), hv = cols.map((k) => pick(k)(rows[0]));
+    const t1 = el('tr', 'sum'); t1.append(el('td', 'it', 'LV 합계')); lv.forEach((v) => t1.append(cellOf(v))); c.append(t1);
+    const t2 = el('tr', 'sum'); t2.append(el('td', 'it', '특고압 − LV 합계'));
+    cols.forEach((k, i) => { const a = hv[i], b = lv[i]; const td = el('td', 'c'); if (okN(a) && okN(b)) td.textContent = (a - b >= 0 ? '+' : '−') + fmt(Math.abs(a - b)) + (b ? ' (' + ((a - b) / b * 100 >= 0 ? '+' : '') + ((a - b) / b * 100).toFixed(1) + '%)' : ''); t2.append(td); });
+    c.append(t2);
+    $('calcNote').textContent = (one ? '하루 = 24시 지침 − 전날 24시 지침.' : '0 ~ ' + hh(TIMES[0]) + '시 = 전날 24시 → ' + hh(TIMES[0]) + '시, 하루 = 24시 지침 − 전날 24시 지침.') + ' MWh 반은 × 1000. 특고압·LV-4·LV-5 화면은 0.1 MWh(100 kWh) 단위라 칸마다 ±100 kWh 오차.';
+  }
+  const refresh = () => { paint(); calc(); };
+
+  const setSaved = (s, bad) => { $('saved').textContent = s; $('saved').classList.toggle('bad', !!bad); };
+  function schedule() { clearTimeout(timer); setSaved('저장 중…'); timer = setTimeout(save, 1200); }
+  async function save() {
+    clearTimeout(timer); timer = null;
+    if (saving) { await saving; if (!Object.keys(dirty).length && !Object.keys(dirtyX).length) return; }
+    const d = cur, sendR = { ...dirty }, sendX = { ...dirtyX }, sendH = {};
+    for (const k in sendR) { const [p, t] = k.split('|'); sendH[k] = hist(p, t); }
+    if (!Object.keys(sendR).length && !Object.keys(sendX).length) return;
+    saving = (async () => {
+      try {
+        const latest = await getDay(d);
+        for (const k in sendR) {
+          const [p, t] = k.split('|'); latest.r[p] = latest.r[p] || {};
+          if (sendR[k] === '') delete latest.r[p][t]; else latest.r[p][t] = sendR[k];
+          setH(latest, p, t, sendH[k]);
+        }
+        for (const p in sendX) latest.x[p] = sendX[p];
+        latest.u = new Date().toISOString();
+        await putDay(d, latest);
+        for (const k in sendR) if (dirty[k] === sendR[k]) delete dirty[k];
+        for (const p in sendX) if (dirtyX[p] === sendX[p]) delete dirtyX[p];
+        if (d === cur) {
+          const keep = {}; for (const k in dirty) { const [p, t] = k.split('|'); keep[k] = { b: stk(day, 'b', p, t), n: stk(day, 'n', p, t) }; }
+          day.r = latest.r; day.x = latest.x; day.b = latest.b; day.n = latest.n;
+          for (const k in dirty) { const [p, t] = k.split('|'); day.r[p] = day.r[p] || {}; day.r[p][t] = dirty[k]; setH(day, p, t, keep[k]); }
+          Object.assign(day.x, dirtyX);
+          $('grid').querySelectorAll('td.cell input').forEach((inp) => { if (document.activeElement !== inp) inp.value = val(day, PAN[inp.dataset.p].id, TIMES[inp.dataset.t]); });
+          refresh();
+        }
+        setSaved(Object.keys(dirty).length ? '저장 중…' : '자동 저장됨 ' + hm());
+      } catch (e) { setSaved('저장 안 됨 — 인터넷 확인 (' + e.message + ')', true); }
+    })();
+    await saving; saving = null;
+    if (Object.keys(dirty).length || Object.keys(dirtyX).length) schedule();
+  }
+  async function flush() { if (timer || Object.keys(dirty).length || Object.keys(dirtyX).length) await save(); if (saving) await saving; }
+
+  function putVal(inp, v) {
+    const p = PAN[inp.dataset.p].id, t = TIMES[inp.dataset.t];
+    v = String(v).trim(); inp.value = v;
+    day.r[p] = day.r[p] || {}; if (v === '') delete day.r[p][t]; else day.r[p][t] = v;
+    dirty[p + '|' + t] = v;
+  }
+  function setVal(inp, v) {
+    const p = PAN[inp.dataset.p].id, t = TIMES[inp.dataset.t], k = p + '|' + t;
+    if (!sess[k]) sess[k] = { base: val(day, p, t), b: stk(day, 'b', p, t), n: stk(day, 'n', p, t) };
+    putVal(inp, v);
+  }
+  function endSess(k) { if (!sess[k]) return; const [p, t] = k.split('|'); setH(day, p, t, hist(p, t)); delete sess[k]; }
+  function step(inp, dir) {
+    const p = PAN[inp.dataset.p].id, t = TIMES[inp.dataset.t];
+    endSess(p + '|' + t);
+    const h = hist(p, t), from = dir < 0 ? h.b : h.n; if (!from.length) return;
+    const v = from[from.length - 1], now = val(day, p, t);
+    setH(day, p, t, dir < 0 ? { b: h.b.slice(0, -1), n: [...h.n, now].slice(-LIM) } : { b: [...h.b, now].slice(-LIM), n: h.n.slice(0, -1) });
+    putVal(inp, v); refresh(); schedule();
+    if (document.activeElement === inp) inp.select();
+  }
+  const keyOf = (inp) => PAN[inp.dataset.p].id + '|' + TIMES[inp.dataset.t];
+  const inputAt = (pi, ti) => $('grid').querySelector('td.cell input[data-p="' + pi + '"][data-t="' + ti + '"]');
+  function move(inp, dp, dt) { const n = inputAt(Number(inp.dataset.p) + dp, Number(inp.dataset.t) + dt); if (n) { n.focus(); n.select(); } }
+
+  async function load(d) {
+    cur = d; $('date').value = d; $('dow').textContent = '(' + DOW[new Date(utc(d)).getUTCDay()] + ')';
+    $('next').disabled = d >= kstToday();
+    setSaved('불러오는 중…');
+    try {
+      const [a, b] = await Promise.all([getDay(d), getDay(addDay(d, -1))]);
+      if (cur !== d) return;
+      day = a; prev = b; dirty = {}; dirtyX = {}; sess = {}; TIMES = timesOf(d);
+      buildGrid(); refresh(); setSaved(day.u ? '마지막 저장 ' + new Date(Date.parse(day.u) + 9 * 3600e3).toISOString().slice(11, 16) : '');
+    } catch (e) { setSaved('불러오기 안 됨 — 인터넷 확인 (' + e.message + ')', true); }
+  }
+  async function go(d) { if (!d || d > kstToday()) return; await flush(); load(d); }
+  let home = kstToday(), lastIn = 0, peekAt = 0, busy = false;
+  const full24 = (o) => PAN.every((p) => val(o, p.id, '24') !== '');
+  async function roll() {
+    $('next').disabled = cur >= kstToday();
+    const t = kstToday(); if (t <= home || busy) return;
+    if (cur !== home) { home = t; return; }
+    const a = document.activeElement; if (a && a.matches && a.matches('td.cell input') && Date.now() - lastIn < 120e3) return;
+    const from = cur, seen = lastIn; busy = true;
+    try {
+      if (!full24(day) && Date.now() < utc(addDay(from, 1)) - 2 * 3600e3) {
+        if (Date.now() - peekAt < 300e3) return;
+        peekAt = Date.now(); if (!full24(await getDay(from))) return;
+      }
+      if (cur !== from || lastIn !== seen) return;
+      home = t; await flush(); if (cur === from) load(t);
+    } catch (e) {} finally { busy = false; }
+  }
+
+  function miniCal(inp, max) {
+    const DW = ['일', '월', '화', '수', '목', '금', '토'];
+    const box = el('div', 'cal'); box.hidden = true; box.setAttribute('role', 'dialog'); box.setAttribute('aria-label', '날짜 고르기');
+    box.innerHTML = '<div class="cal-h"><button type="button" class="cal-nav" data-m="-1" aria-label="전 달">‹</button><b class="cal-t"></b><button type="button" class="cal-nav" data-m="1" aria-label="다음 달">›</button></div><div class="cal-g"></div>';
+    document.body.append(box);
+    const title = box.querySelector('.cal-t'), g = box.querySelector('.cal-g'), nx = box.querySelector('[data-m="1"]');
+    const p2 = (n) => String(n).padStart(2, '0');
+    let y = 0, m = 0, acc = 0, ty = null;
+    function draw() {
+      const top = max(), today = kstToday(), first = new Date(Date.UTC(y, m - 1, 1)).getUTCDay(), n = new Date(Date.UTC(y, m, 0)).getUTCDate();
+      title.textContent = y + '년 ' + m + '월';
+      nx.disabled = y + '-' + p2(m) >= top.slice(0, 7);
+      g.textContent = '';
+      DW.forEach((w, i) => g.append(el('span', 'cal-w' + (i === 0 ? ' su' : i === 6 ? ' sa' : ''), w)));
+      for (let i = 0; i < 42; i++) {
+        const d = i - first + 1;
+        if (d < 1 || d > n) { g.append(el('span')); continue; }
+        const k = y + '-' + p2(m) + '-' + p2(d);
+        const b = el('button', 'cal-d' + (i % 7 === 0 ? ' su' : i % 7 === 6 ? ' sa' : '') + (k === today ? ' now' : '') + (k === inp.value ? ' on' : ''), d);
+        b.type = 'button'; b.dataset.d = k; b.disabled = k > top;
+        g.append(b);
+      }
+    }
+    function step(k) { if (k > 0 && nx.disabled) return; m += k; if (m < 1) { m = 12; y--; } else if (m > 12) { m = 1; y++; } draw(); }
+    function place() { const r = inp.getBoundingClientRect(); box.style.top = Math.max(8, Math.min(r.bottom + 4, innerHeight - box.offsetHeight - 8)) + 'px'; box.style.left = Math.max(8, Math.min(r.left, innerWidth - box.offsetWidth - 8)) + 'px'; }
+    function open() { const v = /^\d{4}-\d{2}-\d{2}$/.test(inp.value) ? inp.value : kstToday(); y = +v.slice(0, 4); m = +v.slice(5, 7); acc = 0; draw(); box.hidden = false; place(); }
+    function close() { box.hidden = true; }
+    inp.addEventListener('click', () => (box.hidden ? open() : close()));
+    inp.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ' || e.key === 'ArrowDown') { e.preventDefault(); open(); } else if (e.key === 'Escape') close(); });
+    function act(b) {
+      if (!b || b.disabled) return;
+      if (b.dataset.m) { step(Number(b.dataset.m)); return; }
+      inp.value = b.dataset.d; close(); inp.dispatchEvent(new Event('change', { bubbles: true }));
+    }
+    box.addEventListener('click', (e) => act(e.target.closest('button')));
+    box.addEventListener('wheel', (e) => { e.preventDefault(); acc += e.deltaY * (e.deltaMode === 1 ? 33 : e.deltaMode === 2 ? 300 : 1); if (Math.abs(acc) >= 60) { step(acc > 0 ? 1 : -1); acc = 0; } }, { passive: false });
+    let t0 = null;
+    box.addEventListener('touchstart', (e) => { e.stopPropagation(); const p = e.touches[0]; ty = p.clientY; t0 = { x: p.clientX, y: p.clientY, b: e.target.closest('button'), moved: false }; }, { passive: true });
+    box.addEventListener('touchmove', (e) => {
+      e.stopPropagation(); e.preventDefault(); if (ty == null) return;
+      const p = e.touches[0]; if (t0 && (Math.abs(p.clientX - t0.x) > 10 || Math.abs(p.clientY - t0.y) > 10)) t0.moved = true;
+      const dy = p.clientY - ty; if (Math.abs(dy) >= 40) { step(dy < 0 ? 1 : -1); ty = p.clientY; }
+    }, { passive: false });
+    box.addEventListener('touchend', (e) => { e.stopPropagation(); ty = null; const t = t0; t0 = null; if (t && t.b && !t.moved && e.cancelable) { e.preventDefault(); act(t.b); } });
+    box.addEventListener('keydown', (e) => { if (e.key === 'Escape') { close(); inp.focus(); } });
+    document.addEventListener('pointerdown', (e) => { if (!box.hidden && !box.contains(e.target) && e.target !== inp) close(); }, true);
+    window.addEventListener('resize', () => { if (!box.hidden) place(); });
+    window.addEventListener('scroll', (e) => { if (!box.hidden && !box.contains(e.target)) place(); }, true);
+  }
+
+  function loadJs(src, g) { return new Promise((ok, no) => { if (window[g]) return ok(); const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = () => no(new Error('엑셀 도구를 못 불러옴')); document.head.append(s); }); }
+  const XLS_PAN = [['HV', 2, 1000, 'MWh', '특고압 (HV-4)'], ['LV4', 7, 1000, 'MWh', '전등전열 (LV-4)'], ['LV5', 12, 1000, 'MWh', '냉난방 (LV-5)'], ['LV9', 17, 1, 'kWh', '일반동력 (LV-9)'], ['LV10', 22, 1000, 'MWh', '비상동력 (LV-10)']];
+  const XLS_H = 21;
+  const logNum = num, logAdd = addDay;
+  let xform = null;
+  async function formGet() {
+    if (xform) return xform;
+    const res = await fetch(BASE + 'slf_' + PFX.slice(3, 19) + '?key=' + API);
+    if (res.status === 404) throw new Error('엑셀 양식이 아직 없음');
+    if (!res.ok) throw new Error('양식 읽기 ' + res.status);
+    const j = await res.json(); const v = j.fields && j.fields.v && j.fields.v.stringValue;
+    const o = v ? await dec(v) : null;
+    if (!o || !o.rows) throw new Error('엑셀 양식을 못 풂');
+    return (xform = o);
+  }
+  async function rangeDays(from, to) {
+    const root = BASE.slice(BASE.indexOf('projects/')), lim = (op, d) => ({ fieldFilter: { field: { fieldPath: '__name__' }, op, value: { referenceValue: root + PFX + d } } });
+    const res = await fetch(BASE.replace(/\/ppld\/$/, ':runQuery') + '?key=' + API, { method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ structuredQuery: { from: [{ collectionId: 'ppld' }], where: { compositeFilter: { op: 'AND', filters: [lim('GREATER_THAN_OR_EQUAL', from), lim('LESS_THAN_OR_EQUAL', to)] } }, orderBy: [{ field: { fieldPath: '__name__' } }] } }) });
+    if (!res.ok) throw new Error('읽기 ' + res.status);
+    const out = {};
+    for (const it of await res.json()) {
+      const doc = it.document; if (!doc) continue;
+      const v = doc.fields && doc.fields.v && doc.fields.v.stringValue, o = v ? await dec(v) : null;
+      if (o && typeof o === 'object') out[doc.name.slice(doc.name.lastIndexOf('/') + 1 + PFX.length)] = { r: o.r || {}, x: o.x || {}, u: o.u };
+    }
+    return out;
+  }
+  const xesc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  const colN = (n) => { let s = ''; for (; n > 0; n = Math.floor((n - 1) / 26)) s = String.fromCharCode(65 + (n - 1) % 26) + s; return s; };
+  function logStyles(css) {
+    const cx = css.match(/<cellXfs[^>]*>([\s\S]*?)<\/cellXfs>/)[1].match(/<xf\b[^>]*?(?:\/>|>[\s\S]*?<\/xf>)/g);
+    const at = (i, k) => +cx[i].match(new RegExp('\\b' + k + '="(\\d+)"'))[1];
+    const font = at(516, 'fontId'), peach = at(516, 'fillId'), white = at(596, 'fillId'), blue = at(586, 'fillId'), nf2 = at(596, 'numFmtId');
+    const nfMax = Math.max(...[...css.match(/<numFmts[^>]*>[\s\S]*?<\/numFmts>/)[0].matchAll(/numFmtId="(\d+)"/g)].map((m) => +m[1]));
+    const nf0 = nfMax + 1, nfp = nfMax + 2, bd = +css.match(/<borders count="(\d+)"/)[1], x0 = cx.length;
+    const xf = (nf, fill, h, wrap) => '<xf numFmtId="' + nf + '" fontId="' + font + '" fillId="' + fill + '" borderId="' + bd + '" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="' + h + '" vertical="center"' + (wrap ? ' wrapText="1"' : '') + '/></xf>';
+    const add = [xf(0, peach, 'center', 1), xf(nf2, white, 'right'), xf(nf0, white, 'right'), xf(0, white, 'center'), xf(nf0, blue, 'right'), xf(0, blue, 'center'), xf(nfp, blue, 'right')];
+    const line = (k) => '<' + k + ' style="thin"><color indexed="64"/></' + k + '>';
+    const xml = css
+      .replace(/<numFmts count="(\d+)">/, (m, k) => '<numFmts count="' + (+k + 2) + '"><numFmt numFmtId="' + nf0 + '" formatCode="#,##0_);[Red]\\(#,##0\\)"/><numFmt numFmtId="' + nfp + '" formatCode="+0.0%;[Red]\\-0.0%;0.0%"/>')
+      .replace(/<borders count="(\d+)">/, (m, k) => '<borders count="' + (+k + 1) + '">')
+      .replace('</borders>', '<border>' + line('left') + line('right') + line('top') + line('bottom') + '<diagonal/></border></borders>')
+      .replace(/<cellXfs count="(\d+)">/, (m, k) => '<cellXfs count="' + (+k + add.length) + '">')
+      .replace('</cellXfs>', add.join('') + '</cellXfs>');
+    return { xml, S: { hdr: x0, n2: x0 + 1, n0: x0 + 2, txt: x0 + 3, s0: x0 + 4, stxt: x0 + 5, pct: x0 + 6 } };
+  }
+  function logSheetXml(form, ym, days, str, first, S) {
+    const [y, m] = ym.split('-').map(Number), n = new Date(Date.UTC(y, m, 0)).getUTCDate(), H = XLS_H;
+    const lab = (c, r) => { const row = form.rows.find((x) => x.r === r), cell = row && row.cells.find((x) => x[0] === c); return (cell && cell[2]) || ''; };
+    const head = form.rows.filter((x) => x.r <= 3), rows = [], merges = [], brks = [];
+    const val = (o, id, t) => { if (!o || !o.r[id]) return null; const v = logNum(o.r[id][t]); return v == null || Number.isNaN(v) ? null : v; };
+    const rnd = (x) => Math.round(x * 1e6) / 1e6, num = (x) => typeof x === 'number';
+    for (let i = 0; i < n; i++) {
+      const d = ym + '-' + String(i + 1).padStart(2, '0'), b = i * H, a = days[d], p = days[logAdd(d, -1)], X = (id) => !!(a && a.x[id]);
+      const G = Array.from({ length: H + 1 }, () => new Map()), at = (c, r) => colN(c) + (b + r);
+      const P24 = (c) => (i ? colN(c) + (b - H + 11) : null);
+      const box = (c1, r1, c2, r2, s, o) => {
+        for (let r = r1; r <= r2; r++) for (let c = c1; c <= c2; c++) G[r].set(c, [s, r === r1 && c === c1 ? o || null : null]);
+        if (c2 > c1 || r2 > r1) merges.push('<mergeCell ref="' + at(c1, r1) + ':' + at(c2, r2) + '"/>');
+      };
+      const use = (cur, P, pv, mul, cv) => (P ? { f: 'IF(OR(' + cur + '="",' + P + '=""),"",(' + cur + '-' + P + ')*' + mul + ')', v: cv } : pv == null ? null : { f: 'IF(' + cur + '="","",(' + cur + '-' + pv + ')*' + mul + ')', v: cv });
+      head.forEach((row) => row.cells.forEach(([c, s, txt]) => G[row.r].set(c, [s, row.r === 2 && c === 1 ? { v: (utc(d) - Date.UTC(1899, 11, 30)) / 864e5 } : txt && !(row.r === 2 && c === 8) ? { s: txt } : null])));
+      form.merges.filter((g) => g[3] <= 3).forEach(([c1, r1, c2, r2]) => merges.push('<mergeCell ref="' + at(c1, r1) + ':' + at(c2, r2) + '"/>'));
+      const uv = { 8: {}, 9: {}, 10: {}, 11: {}, 12: {} };
+      const LOG_TIMES = timesOf(d), orig = LOG_TIMES === SCHED[SCHED.length - 1][1];
+      box(1, 4, 1, 7, S.hdr, { s: lab(1, 4) || '시간별' });
+      LOG_TIMES.forEach((t, k) => box(1, 8 + k, 1, 8 + k, S.hdr, { s: (orig && lab(1, 8 + k)) || hh(t) + ':00' }));
+      box(1, 12, 1, 12, S.hdr, { s: '하루 계' });
+      XLS_PAN.forEach(([id, c0, mul, unit]) => {
+        const kva = lab(c0, 5);
+        if (kva) { box(c0, 4, c0 + 4, 4, S.hdr, { s: lab(c0, 4) }); box(c0, 5, c0 + 4, 5, S.hdr, { s: kva }); } else box(c0, 4, c0 + 4, 5, S.hdr, { s: lab(c0, 4) });
+        box(c0, 6, c0 + 2, 6, S.hdr, { s: '지침' }); box(c0 + 3, 6, c0 + 4, 6, S.hdr, { s: '사용량' });
+        box(c0, 7, c0 + 2, 7, S.hdr, { s: unit }); box(c0 + 3, 7, c0 + 4, 7, S.hdr, { s: 'kWh' });
+        LOG_TIMES.forEach((t, k) => {
+          const r = 8 + k, v = val(a, id, t);
+          box(c0, r, c0 + 2, r, S.n2, v == null ? null : { v });
+          if (X(id)) { box(c0 + 3, r, c0 + 4, r, S.txt, { s: '교체' }); uv[r][id] = null; return; }
+          const pv = k ? val(a, id, LOG_TIMES[k - 1]) : val(p, id, '24'), cv = v == null || pv == null ? '' : rnd((v - pv) * mul);
+          box(c0 + 3, r, c0 + 4, r, S.n0, use(at(c0, r), k ? at(c0, r - 1) : P24(c0), pv, mul, cv)); uv[r][id] = cv;
+        });
+        box(c0, 12, c0 + 2, 12, S.stxt);
+        if (X(id)) { box(c0 + 3, 12, c0 + 4, 12, S.stxt, { s: '교체' }); uv[12][id] = null; return; }
+        const v = val(a, id, '24'), pv = val(p, id, '24'), cv = v == null || pv == null ? '' : rnd((v - pv) * mul);
+        box(c0 + 3, 12, c0 + 4, 12, S.s0, use(at(c0, 11), P24(c0), pv, mul, cv)); uv[12][id] = cv;
+      });
+      box(27, 4, 30, 5, S.hdr, { s: 'LV 합계' }); box(27, 6, 30, 6, S.hdr, { s: '사용량' }); box(27, 7, 30, 7, S.hdr, { s: 'kWh' });
+      for (let r = 8; r <= 12; r++) {
+        const us = XLS_PAN.slice(1).map(([, c0]) => at(c0 + 3, r)), xs = XLS_PAN.slice(1).map(([id]) => uv[r][id]);
+        box(27, r, 30, r, S.s0, { f: 'IF(COUNT(' + us.join(',') + ')=4,' + us.join('+') + ',"")', v: xs.every(num) ? rnd(xs.reduce((s2, x) => s2 + x, 0)) : '' });
+      }
+      [[1, 4, '구 분'], [5, 10, '금일지침'], [11, 16, '전일지침'], [17, 21, '지시차'], [22, 26, '사용량 (kWh)'], [27, 30, '비 고']].forEach(([c1, c2, t]) => box(c1, 14, c2, 14, S.hdr, { s: t }));
+      const du = {};
+      XLS_PAN.forEach(([id, c0, mul, , name], k) => {
+        const r = 15 + k, v = val(a, id, '24'), pv = val(p, id, '24'), cur = at(c0, 11), P = P24(c0);
+        box(1, r, 4, r, S.hdr, { s: name });
+        box(5, r, 10, r, S.n2, { f: 'IF(' + cur + '="","",' + cur + ')', v: v == null ? '' : v });
+        box(11, r, 16, r, S.n2, P ? { f: 'IF(' + P + '="","",' + P + ')', v: pv == null ? '' : pv } : pv == null ? null : { v: pv });
+        if (X(id)) { box(17, r, 21, r, S.txt, { s: '교체' }); box(22, r, 26, r, S.txt, { s: '교체' }); box(27, r, 30, r, S.txt, { s: '교체·초기화' }); du[id] = null; return; }
+        const E = at(5, r), K = at(11, r), Q = at(17, r), z = v == null || pv == null ? '' : rnd(v - pv);
+        box(17, r, 21, r, S.n2, { f: 'IF(OR(' + E + '="",' + K + '=""),"",' + E + '-' + K + ')', v: z });
+        box(22, r, 26, r, S.n0, { f: 'IF(' + Q + '="","",' + Q + '*' + mul + ')', v: z === '' ? '' : rnd(z * mul) }); du[id] = z === '' ? '' : rnd(z * mul);
+        box(27, r, 30, r, S.txt);
+      });
+      const V = (r) => at(22, r), lv = XLS_PAN.slice(1).map(([id]) => du[id]), lvs = lv.every(num) ? rnd(lv.reduce((s2, x) => s2 + x, 0)) : '', df = num(du.HV) && lvs !== '' ? rnd(du.HV - lvs) : '';
+      box(1, 20, 4, 20, S.hdr, { s: 'LV 합계' }); box(5, 20, 21, 20, S.stxt); box(27, 20, 30, 20, S.stxt);
+      box(22, 20, 26, 20, S.s0, { f: 'IF(COUNT(' + V(16) + ':' + V(19) + ')=4,SUM(' + V(16) + ':' + V(19) + '),"")', v: lvs });
+      box(1, 21, 4, 21, S.hdr, { s: '특고압 − LV 합계' }); box(5, 21, 21, 21, S.stxt);
+      box(22, 21, 26, 21, S.s0, { f: 'IF(COUNT(' + V(15) + ',' + V(20) + ')=2,' + V(15) + '-' + V(20) + ',"")', v: df });
+      box(27, 21, 30, 21, S.pct, { f: 'IF(AND(COUNT(' + V(21) + ',' + V(20) + ')=2,' + V(20) + '<>0),' + V(21) + '/' + V(20) + ',"")', v: df !== '' && lvs ? rnd(df / lvs) : '' });
+      for (let r = 1; r <= H; r++) {
+        const h = r <= 3 ? (head.find((x) => x.r === r) || {}).ht : r === 13 ? 6 : 19.5;
+        let xml = '<row r="' + (b + r) + '"' + (h ? ' ht="' + h + '" customHeight="1"' : '') + '>';
+        for (const [c, [s, o]] of [...G[r].entries()].sort((x, z2) => x[0] - z2[0])) {
+          const rf = at(c, r);
+          if (o && o.f) xml += o.v === '' || o.v == null ? '<c r="' + rf + '" s="' + s + '" t="str"><f>' + xesc(o.f) + '</f><v></v></c>' : '<c r="' + rf + '" s="' + s + '"><f>' + xesc(o.f) + '</f><v>' + o.v + '</v></c>';
+          else if (o && o.s != null) xml += '<c r="' + rf + '" s="' + s + '" t="s"><v>' + str(o.s) + '</v></c>';
+          else if (o && o.v != null && o.v !== '') xml += '<c r="' + rf + '" s="' + s + '"><v>' + o.v + '</v></c>';
+          else xml += '<c r="' + rf + '" s="' + s + '"/>';
+        }
+        rows.push(xml + '</row>');
+      }
+      if (i < n - 1) brks.push('<brk id="' + (b + H) + '" max="16383" man="1"/>');
+    }
+    return '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">'
+      + '<dimension ref="A1:AD' + n * H + '"/><sheetViews><sheetView ' + (first ? 'tabSelected="1" ' : '') + 'zoomScaleNormal="100" workbookViewId="0"/></sheetViews>'
+      + form.fmt + form.cols + '<sheetData>' + rows.join('') + '</sheetData><mergeCells count="' + merges.length + '">' + merges.join('') + '</mergeCells>'
+      + form.page + '<rowBreaks count="' + brks.length + '" manualBreakCount="' + brks.length + '">' + brks.join('') + '</rowBreaks></worksheet>';
+  }
+  function logZip(form, yms, days) {
+    const st = logStyles(form.styles), sst = [], sidx = new Map(), str = (t) => { if (!sidx.has(t)) { sidx.set(t, sst.length); sst.push(t); } return sidx.get(t); };
+    const zip = new JSZip(), N = yms.length, names = yms.map((ym) => form.names[+ym.slice(5) - 1] || (+ym.slice(5) + '월'));
+    yms.forEach((ym, i) => zip.file('xl/worksheets/sheet' + (i + 1) + '.xml', logSheetXml(form, ym, days, str, i === 0, st.S)));
+    const X = 'http://schemas.openxmlformats.org/', ct = 'application/vnd.openxmlformats-officedocument.';
+    zip.file('[Content_Types].xml', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<Types xmlns="' + X + 'package/2006/content-types"><Default Extension="rels" ContentType="' + ct.replace('officedocument.', '') + 'package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/>'
+      + '<Override PartName="/xl/workbook.xml" ContentType="' + ct + 'spreadsheetml.sheet.main+xml"/>' + yms.map((_, i) => '<Override PartName="/xl/worksheets/sheet' + (i + 1) + '.xml" ContentType="' + ct + 'spreadsheetml.worksheet+xml"/>').join('')
+      + '<Override PartName="/xl/theme/theme1.xml" ContentType="' + ct + 'theme+xml"/><Override PartName="/xl/styles.xml" ContentType="' + ct + 'spreadsheetml.styles+xml"/><Override PartName="/xl/sharedStrings.xml" ContentType="' + ct + 'spreadsheetml.sharedStrings+xml"/>'
+      + '<Override PartName="/docProps/core.xml" ContentType="application/vnd.openxmlformats-package.core-properties+xml"/><Override PartName="/docProps/app.xml" ContentType="' + ct + 'extended-properties+xml"/></Types>');
+    zip.file('_rels/.rels', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<Relationships xmlns="' + X + 'package/2006/relationships"><Relationship Id="rId1" Type="' + X + 'officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/><Relationship Id="rId2" Type="' + X + 'package/2006/relationships/metadata/core-properties" Target="docProps/core.xml"/><Relationship Id="rId3" Type="' + X + 'officeDocument/2006/relationships/extended-properties" Target="docProps/app.xml"/></Relationships>');
+    zip.file('docProps/core.xml', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<cp:coreProperties xmlns:cp="' + X + 'package/2006/metadata/core-properties" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:dcterms="http://purl.org/dc/terms/" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"><dc:title>수변전일지</dc:title><dcterms:created xsi:type="dcterms:W3CDTF">' + new Date().toISOString().slice(0, 19) + 'Z</dcterms:created></cp:coreProperties>');
+    zip.file('docProps/app.xml', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<Properties xmlns="' + X + 'officeDocument/2006/extended-properties"><Application>Microsoft Excel</Application></Properties>');
+    zip.file('xl/workbook.xml', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<workbook xmlns="' + X + 'spreadsheetml/2006/main" xmlns:r="' + X + 'officeDocument/2006/relationships"><workbookPr defaultThemeVersion="124226"/><bookViews><workbookView activeTab="0"/></bookViews><sheets>'
+      + names.map((nm, i) => '<sheet name="' + xesc(nm) + '" sheetId="' + (i + 1) + '" r:id="rId' + (i + 1) + '"/>').join('') + '</sheets><calcPr calcId="145621" fullCalcOnLoad="1"/></workbook>');
+    zip.file('xl/_rels/workbook.xml.rels', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<Relationships xmlns="' + X + 'package/2006/relationships">' + yms.map((_, i) => '<Relationship Id="rId' + (i + 1) + '" Type="' + X + 'officeDocument/2006/relationships/worksheet" Target="worksheets/sheet' + (i + 1) + '.xml"/>').join('')
+      + '<Relationship Id="rId' + (N + 1) + '" Type="' + X + 'officeDocument/2006/relationships/styles" Target="styles.xml"/><Relationship Id="rId' + (N + 2) + '" Type="' + X + 'officeDocument/2006/relationships/theme" Target="theme/theme1.xml"/><Relationship Id="rId' + (N + 3) + '" Type="' + X + 'officeDocument/2006/relationships/sharedStrings" Target="sharedStrings.xml"/></Relationships>');
+    zip.file('xl/styles.xml', st.xml); zip.file('xl/theme/theme1.xml', form.theme);
+    zip.file('xl/sharedStrings.xml', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<sst xmlns="' + X + 'spreadsheetml/2006/main" count="' + sst.length + '" uniqueCount="' + sst.length + '">' + sst.map((t) => '<si><t xml:space="preserve">' + xesc(t) + '</t></si>').join('') + '</sst>');
+    return zip;
+  }
+  async function exportXlsx(year) {
+    const b = $(year ? 'xlsxY' : 'xlsx'); const old = b.textContent; b.disabled = true; b.textContent = '만드는 중…';
+    try {
+      await flush();
+      const [form] = await Promise.all([formGet(), loadJs('https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js', 'JSZip')]);
+      const y = +cur.slice(0, 4), now = kstToday(), last = year ? (y < +now.slice(0, 4) ? 12 : +now.slice(5, 7)) : +cur.slice(5, 7);
+      const yms = []; for (let m = year ? 1 : last; m <= last; m++) yms.push(y + '-' + String(m).padStart(2, '0'));
+      const days = await rangeDays(addDay(yms[0] + '-01', -1), yms[yms.length - 1] + '-31');
+      const blob = await logZip(form, yms, days).generateAsync({ type: 'blob', compression: 'DEFLATE', mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+      const url = URL.createObjectURL(blob), a = document.createElement('a');
+      a.href = url; a.download = td.decode(fromB64('67aA7IKw66mU66as7Lig7YOA7JuM')) + '_수변전일지_' + (year ? y + '년' : yms[0]) + '.xlsx'; document.body.append(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 60000);
+    } catch (e) { setSaved('엑셀 못 만듦 (' + (e && e.message ? e.message : e) + ')', true); }
+    b.disabled = false; b.textContent = old;
+  }
+
+  const grid = $('grid');
+  grid.addEventListener('input', (e) => { const inp = e.target; if (!inp.matches('td.cell input')) return; setVal(inp, inp.value); refresh(); schedule(); });
+  grid.addEventListener('change', (e) => {
+    const cb = e.target; if (!cb.matches('td.x input')) return;
+    const p = PAN[cb.dataset.p]; day.x[p.id] = cb.checked; dirtyX[p.id] = cb.checked; refresh(); schedule();
+  });
+  grid.addEventListener('keydown', (e) => {
+    const inp = e.target; if (!inp.matches('td.cell input') || e.isComposing) return;
+    const zy = e.code === 'KeyZ' ? 'z' : e.code === 'KeyY' ? 'y' : '';
+    if (zy && (e.ctrlKey || e.metaKey) && !e.altKey) { e.preventDefault(); step(inp, zy === 'y' || e.shiftKey ? 1 : -1); return; }
+    const atStart = inp.selectionStart === 0 && inp.selectionEnd === 0, atEnd = inp.selectionStart === inp.value.length;
+    if (e.key === 'Enter') { e.preventDefault(); move(inp, e.shiftKey ? -1 : 1, 0); }
+    else if (e.key === 'ArrowDown') { e.preventDefault(); move(inp, 1, 0); }
+    else if (e.key === 'ArrowUp') { e.preventDefault(); move(inp, -1, 0); }
+    else if (e.key === 'ArrowLeft' && atStart) { e.preventDefault(); move(inp, 0, -1); }
+    else if (e.key === 'ArrowRight' && atEnd) { e.preventDefault(); move(inp, 0, 1); }
+  });
+  grid.addEventListener('click', (e) => {
+    const b = e.target.closest('.hb button'); if (!b) return;
+    step(b.closest('td').querySelector('input'), Number(b.dataset.d));
+  });
+  grid.addEventListener('focusout', (e) => { if (e.target.matches('td.cell input')) { endSess(keyOf(e.target)); setTimeout(paint, 0); } });
+  grid.addEventListener('focusin', (e) => { if (e.target.matches('td.cell input')) setTimeout(() => e.target.select(), 0); });
+  grid.addEventListener('paste', (e) => {
+    const inp = e.target; if (!inp.matches('td.cell input')) return;
+    const text = (e.clipboardData || window.clipboardData).getData('text') || '';
+    if (!/[\t\n]/.test(text.replace(/\r?\n$/, ''))) return;
+    e.preventDefault();
+    const rows = text.replace(/\r/g, '').replace(/\n$/, '').split('\n').map((r) => r.split('\t'));
+    const p0 = Number(inp.dataset.p), t0 = Number(inp.dataset.t);
+    rows.forEach((r, i) => r.forEach((v, j) => { const c = inputAt(p0 + i, t0 + j); if (c) { setVal(c, v); if (c !== document.activeElement) endSess(keyOf(c)); } }));
+    refresh(); schedule();
+  });
+  $('prev').addEventListener('click', () => go(addDay(cur, -1)));
+  $('next').addEventListener('click', () => go(addDay(cur, 1)));
+  $('today').addEventListener('click', () => go(kstToday()));
+  $('date').addEventListener('change', () => go($('date').value));
+  miniCal($('date'), kstToday);
+  $('xlsx').addEventListener('click', () => exportXlsx(false));
+  $('xlsxY').addEventListener('click', () => exportXlsx(true));
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') flush(); else roll(); });
+  ['input', 'paste', 'keydown'].forEach((n) => grid.addEventListener(n, () => { lastIn = Date.now(); }));
+  grid.addEventListener('focusout', () => setTimeout(roll, 0));
+  setInterval(roll, 60e3);
+  window.addEventListener('beforeunload', (e) => { if (timer || Object.keys(dirty).length) { save(); e.preventDefault(); e.returnValue = ''; } });
+  setInterval(() => { if (document.activeElement && document.activeElement.matches && document.activeElement.matches('td.cell input')) return; paint(); }, 60e3);
+
+  $('app').hidden = false;
+  initKey().then(() => load(cur));
+})();
+</script>
+</body>
+</html>
